@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K-Board: Kolaborasi Kreatif 🇰🇷</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Font Lucu -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&family=Quicksand:wght@500&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <header>
+        <div class="logo">✨ K-Board <span>Virtual Whiteboard</span></div>
+        <div class="toolbar">
+            <button onclick="openModal('text')">📝 Teks</button>
+            <button onclick="openModal('image')">🖼️ Foto</button>
+            <button onclick="openModal('video')">🎥 Video</button>
+            <button onclick="openModal('link')">🔗 Link</button>
+            <button id="music-btn" onclick="toggleMusic()">🎵 Play K-Pop</button>
+        </div>
+    </header>
+
+    <main id="board">
+        <!-- Konten akan muncul di sini dan bisa di-drag -->
+    </main>
+
+    <!-- Modal Form -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <h2 id="modal-title">Tambah Konten</h2>
+            <input type="text" id="input-title" placeholder="Judul/Nama...">
+            <textarea id="input-desc" placeholder="Isi pesan atau link (YouTube/URL)..."></textarea>
+            <input type="file" id="input-file" accept="image/*,video/*,.pdf">
+            <div class="modal-buttons">
+                <button onclick="saveContent()" class="btn-save">Simpan ✨</button>
+                <button onclick="closeModal()" class="btn-cancel">Batal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Audio (Ganti src dengan link MP3 K-pop favoritmu) -->
+    <audio id="bg-music" loop>
+        <source src="https://www.bensound.com/bensound-music/bensound-love.mp3" type="audio/mpeg">
+    </audio>
+
+    <script src="script.js"></script>
+</body>
+</html>:root {
+    --primary: #ffafcc;
+    --secondary: #bde0fe;
+    --accent: #a2d2ff;
+    --bg: #f8f9fa;
+}
+
+body {
+    margin: 0;
+    font-family: 'Quicksand', sans-serif;
+    background-color: var(--bg);
+    background-image: radial-gradient(#dcdcdc 1px, transparent 1px);
+    background-size: 30px 30px; /* Pola titik papan tulis */
+    overflow: hidden;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 30px;
+    background: white;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.logo { font-weight: 600; font-size: 1.5rem; color: #ff85a1; }
+.logo span { font-size: 0.8rem; color: #999; display: block; }
+
+.toolbar button {
+    padding: 10px 15px;
+    margin: 0 5px;
+    border: none;
+    border-radius: 12px;
+    background: var(--secondary);
+    cursor: pointer;
+    transition: 0.3s;
+    font-weight: bold;
+}
+
+.toolbar button:hover { transform: translateY(-3px); background: var(--primary); color: white; }
+
+/* Board Area */
+#board {
+    width: 100vw;
+    height: 90vh;
+    position: relative;
+    padding: 20px;
+    overflow: auto;
+}
+
+/* Card Style */
+.card {
+    width: 250px;
+    background: white;
+    border-radius: 15px;
+    padding: 15px;
+    position: absolute;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    cursor: move;
+    border-top: 8px solid var(--primary);
+    transition: box-shadow 0.2s;
+}
+
+.card:active { box-shadow: 0 5px 10px rgba(0,0,0,0.2); }
+
+.card h4 { margin: 0 0 10px 0; color: #555; }
+.card p { font-size: 0.9rem; color: #777; line-height: 1.4; }
+.card img, .card video { width: 100%; border-radius: 8px; margin-top: 10px; }
+
+/* Modal */
+.modal {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.5);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-content {
+    background: white;
+    padding: 30px;
+    border-radius: 20px;
+    width: 400px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+input, textarea {
+    padding: 12px;
+    border: 2px solid #eee;
+    border-radius: 10px;
+    font-family: inherit;
+}let currentType = 'text';
+const board = document.getElementById('board');
+const music = document.getElementById('bg-music');
+
+// Buka Modal
+function openModal(type) {
+    currentType = type;
+    document.getElementById('modal-title').innerText = `Tambah ${type.toUpperCase()}`;
+    document.getElementById('modal').style.display = 'flex';
+    
+    // Sembunyikan/tampilkan input file jika perlu
+    const fileInput = document.getElementById('input-file');
+    fileInput.style.display = (type === 'image' || type === 'video') ? 'block' : 'none';
+}
+
+function closeModal() {
+    document.getElementById('modal').style.display = 'none';
+}
+
+// Fungsi Simpan Konten
+function saveContent() {
+    const title = document.getElementById('input-title').value;
+    const desc = document.getElementById('input-desc').value;
+    const fileInput = document.getElementById('input-file');
+
+    if (!title) return alert("Beri judul dulu!");
+
+    const id = Date.now();
+    const data = {
+        id,
+        type: currentType,
+        title,
+        desc,
+        x: Math.random() * (window.innerWidth - 300),
+        y: Math.random() * (window.innerHeight - 300),
+        fileData: ""
+    };
+
+    if ((currentType === 'image' || currentType === 'video') && fileInput.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            data.fileData = e.target.result;
+            createCard(data);
+        }
+        reader.readAsDataURL(fileInput.files[0]);
+    } else {
+        createCard(data);
+    }
+
+    closeModal();
+    // Reset Form
+    document.getElementById('input-title').value = "";
+    document.getElementById('input-desc').value = "";
+}
+
+// Membuat Elemen Kartu di Board
+function createCard(data) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.left = data.x + 'px';
+    card.style.top = data.y + 'px';
+    card.id = data.id;
+
+    let contentHtml = `<h4>${data.title}</h4><p>${data.desc}</p>`;
+
+    if (data.type === 'image' && data.fileData) {
+        contentHtml += `<img src="${data.fileData}">`;
+    } else if (data.type === 'video' && data.fileData) {
+        contentHtml += `<video controls src="${data.fileData}"></video>`;
+    } else if (data.type === 'link') {
+        contentHtml += `<a href="${data.desc}" target="_blank">Buka Tautan 🔗</a>`;
+    }
+
+    card.innerHTML = contentHtml;
+    board.appendChild(card);
+    
+    makeDraggable(card);
+}
+
+// Fungsi Drag & Drop
+function makeDraggable(el) {
+    let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+    el.onmousedown = dragMouseDown;
+
+    function dragMouseDown(e) {
+        pos3 = e.clientX;
+        pos4 = e.clientY;
+        document.onmouseup = closeDragElement;
+        document.onmousemove = elementDrag;
+    }
+
+    function elementDrag(e) {
+        pos1 = pos3 - e.clientX;
+        pos2 = pos4 - e.clientY;
+        pos3 = e.clientX;
+        pos4 = e.clientY;
+        el.style.top = (el.offsetTop - pos2) + "px";
+        el.style.left = (el.offsetLeft - pos1) + "px";
+    }
+
+    function closeDragElement() {
+        document.onmouseup = null;
+        document.onmousemove = null;
+    }
+}
+
+// Kontrol Musik
+function toggleMusic() {
+    const btn = document.getElementById('music-btn');
+    if (music.paused) {
+        music.play();
+        btn.innerText = "⏸ Pause K-Pop";
+        btn.style.background = "#ff85a1";
+    } else {
+        music.pause();
+        btn.innerText = "🎵 Play K-Pop";
+        btn.style.background = "#bde0fe";
+    }
+}
